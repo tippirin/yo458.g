@@ -1,6 +1,6 @@
 // 予定 Service Worker(オフライン対応)
 // アプリを更新したら CACHE の番号を1つ上げてください
-const CACHE = 'yotei-v2';
+const CACHE = 'yotei-v3';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
