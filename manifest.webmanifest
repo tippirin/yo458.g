@@ -1,7 +1,7 @@
 {
-  "name": "検修予定",
-  "short_name": "検修予定",
-  "description": "検修工程の確認用(データはこのスマホの中だけに保存)",
+  "name": "予定",
+  "short_name": "予定",
+  "description": "予定の確認用(データはこのスマホの中だけに保存)",
   "lang": "ja",
   "start_url": "./",
   "scope": "./",

@@ -7,11 +7,18 @@
 <meta name="theme-color" content="#1f6fb2">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="検修予定">
+<meta name="apple-mobile-web-app-title" content="予定">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
-<title>検修予定</title>
+<meta name="theme-color" content="#1f6fb2">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="予定">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>予定</title>
 <style>
 :root{--bg:#f4f6f8;--card:#fff;--tx:#1d252c;--sub:#5b6770;--line:#d9dfe4;--ac:#1f6fb2;--acbg:#e3f0fb;--hol:#eceff1;--today:#3fa9e0;--warn:#b42318;--in:#fffbe6}
 @media (prefers-color-scheme:dark){:root{--bg:#12171b;--card:#1b2227;--tx:#e8edf0;--sub:#9aa7b0;--line:#2e3840;--ac:#6fb5ee;--acbg:#1d3345;--hol:#242c32;--warn:#ff8a7d;--in:#2b2a18}}
@@ -82,7 +89,7 @@ input[type=file]{display:none}
 </head>
 <body>
 <header>
-  <div class="row"><h1>検修予定</h1><div class="meta" id="meta"></div></div>
+  <div class="row"><h1>予定</h1><div class="meta" id="meta"></div></div>
   <nav id="nav" hidden></nav>
 </header>
 <main id="main"></main>
@@ -91,7 +98,7 @@ input[type=file]{display:none}
 <script>
 'use strict';
 // このページは、ネットには何も送らない。データは、このスマホの中(ブラウザの保存領域)にだけ保存される。
-var CPTXT='',CPLBL='',DATA=null, OVR={}, PLANS=[], ROSTER=[], tab='week', cy=0, cm=0, selDay='', Q='', editIdx=-1, TODAY_FIX=null;
+var MOFF=0,CPTXT='',CPLBL='',DATA=null, OVR={}, PLANS=[], ROSTER=[], tab='week', cy=0, cm=0, selDay='', Q='', editIdx=-1, TODAY_FIX=null;
 var TABS=[['week','今週'],['cal','カレンダー'],['rep','検修中'],['mon','今月搬入'],['plan','予定'],['set','データ']];
 var KEYS={data:'ks2_data',ovr:'ks2_ovr',plans:'ks2_plans',roster:'ks2_roster'};
 var $=function(id){return document.getElementById(id)};
@@ -137,11 +144,11 @@ function lists(){
   var rep=cars.filter(function(x){return x.搬入日&&x.状態!=='削除済'&&SER(x.搬入日)+nz(set.検修ずらし)<=ts});
   rep.forEach(function(x){x.sk=(x.搬出期限?SER(x.搬出期限):99999)*1e8+x.並び*1000+x.順});
   rep.sort(function(a,b){return a.sk-b.sk});
-  var m0=t.slice(0,8)+'01', d0=P(m0), m1=I(new Date(Date.UTC(d0.getUTCFullYear(),d0.getUTCMonth()+1,0)));
+  var dm=P(t.slice(0,8)+'01'), d0=new Date(Date.UTC(dm.getUTCFullYear(),dm.getUTCMonth()+MOFF,1)), m0=I(d0), m1=I(new Date(Date.UTC(d0.getUTCFullYear(),d0.getUTCMonth()+1,0)));
   var inM=function(s){return s&&s>=m0&&s<=m1};
   var mon2=cars.filter(function(x){return x.搬入日&&(inM(x.搬入日)||inM(x.解体日))});
   mon2.sort(function(a,b){return (SER(a.搬入日)*1000+a.順)-(SER(b.搬入日)*1000+b.順)});
-  return {week:week,rep:rep,mon:mon2.slice(0,15),monAll:mon2,cars:cars,today:t};
+  return {week:week,rep:rep,mon:mon2.slice(0,15),monAll:mon2,monLabel:(d0.getUTCMonth()+1)+'月',cars:cars,today:t};
 }
 // ---- 予定入力(予定のくり返しと、担当の名前)
 function effA(p){var a=(p.繰り返し||'').trim();return a?a:(p.日付?'なし':'')}
@@ -256,7 +263,7 @@ function viewList(L,mode){
   var src=mode==='rep'?L.rep:L.monAll;
   var h='<input class="search" id="q" type="search" placeholder="車号で探す" value="'+esc(Q)+'">';
   if(mode==='rep')h=warn(L)+'<p class="mini">検修中 '+L.rep.length+'両(搬出期限の早い順)</p>'+h;
-  else h='<p class="mini">今月 '+L.monAll.length+'両(搬入日の順)</p>'+cpBox()+h;
+  else h=monBar(L)+'<p class="mini">'+(MOFF===0?'今月':L.monLabel)+' '+L.monAll.length+'両(搬入日の順)</p>'+cpBox()+h;
   return h+'<div id="list">'+listBody(src,mode)+'</div>';
 }
 // ---- タスクボード用の文字(1行=1両: 「車号 12/3搬入　1/25搬出」)
@@ -271,6 +278,13 @@ function cpBox(){
   var h='<div class="sec"><h3>タスクボード用の文字</h3><div class="btnrow">'+[['今月',0],['来月',1],['再来月',2],['3ヶ月後',3]].map(function(x){return '<button data-cp="'+x[1]+'">'+x[0]+'('+cpLines(x[1]).label+')</button>'}).join('')+'</div>';
   if(CPTXT)h+='<p class="mini">'+esc(CPLBL)+'(コピーしました。うまくいかない時は、下の文字を長押ししてコピーしてください)</p><textarea id="cptext" readonly rows="8" style="width:100%;font-size:15px">'+esc(CPTXT)+'</textarea>';
   return h+'</div>';
+}
+// ---- 今月・来月・再来月・3ヶ月後の切り替え
+function monBar(L){
+  var t=todayStr(),d=P(t.slice(0,8)+'01'),nm=['今月','来月','再来月','3ヶ月後'];
+  return '<div class="btnrow" style="margin-bottom:8px">'+nm.map(function(n,i){
+    var m=(new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+i,1))).getUTCMonth()+1;
+    return '<button data-mo="'+i+'"'+(i===MOFF?' class="pri"':'')+'>'+n+'('+m+'月)</button>'}).join('')+'</div>';
 }
 function listBody(src,mode){
   var q=Q.trim(),h='',n=0;
@@ -353,11 +367,12 @@ function loadData(obj,keep){
 function readFile(f,cb){var r=new FileReader();r.onload=function(){try{cb(JSON.parse(String(r.result).replace(/^﻿/,'')))}catch(x){alert('このファイルは読めませんでした。パソコンで「スマホ用に書き出す」を実行して作ったファイルを選んでください。')}};r.readAsText(f,'utf-8')}
 document.addEventListener('click',function(e){
   var t=e.target, b=t.closest('[data-t]');
-  if(b){tab=b.getAttribute('data-t');editIdx=-1;Q='';render();window.scrollTo(0,0);return}
+  if(b){tab=b.getAttribute('data-t');editIdx=-1;Q='';if(tab!=='mon')MOFF=0;render();window.scrollTo(0,0);return}
   var c=t.closest('.cell');if(c){selDay=c.getAttribute('data-d');render();return}
   if(t.id==='pm'){cm--;if(cm<0){cm=11;cy--}render();return}
   if(t.id==='nm'){cm++;if(cm>11){cm=0;cy++}render();return}
   var tg=t.closest('[data-tg]');if(tg){var k=tg.getAttribute('data-k'),f=tg.getAttribute('data-tg'),c0=DATA.車.filter(function(x){return x.キー===k})[0],cur=derive(c0)[f];setO(k,f,cur?'':'✔');render();return}
+  var mob=t.closest('[data-mo]');if(mob){MOFF=+mob.getAttribute('data-mo');Q='';render();return}
   var cpb=t.closest('[data-cp]');if(cpb){var r0=cpLines(+cpb.getAttribute('data-cp'));CPTXT=r0.text;CPLBL=r0.label+' '+r0.n+'両';render();
     var ta=$('cptext');if(ta&&CPTXT){var ok=false;try{ta.focus();ta.select();ta.setSelectionRange(0,99999);ok=document.execCommand('copy')}catch(x){}
       if(!ok&&navigator.clipboard){try{navigator.clipboard.writeText(CPTXT)}catch(x){}}}
@@ -398,6 +413,7 @@ document.addEventListener('input',function(e){
 })();
 window.__t={cpLines:cpLines,lists:lists,derive:derive,evOf:evOf,planEvents:planEvents,gridStartOf:gridStartOf,load:function(o){loadData(o,false)},render:render};
 </script>
+<script>if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}</script>
 <script>if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}</script>
 </body>
 </html>
